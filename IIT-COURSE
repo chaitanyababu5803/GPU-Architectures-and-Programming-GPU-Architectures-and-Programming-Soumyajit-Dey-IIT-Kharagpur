@@ -40,3 +40,378 @@ Books and references
 1. “Computer Architecture -- A Quantitative Approach” - John L.Hennessy and David A. Patterson
 2. "Programming Massively Parallel Processors" - David Kirk and Wen-mei Hwu
 3. Heterogeneous Computing with OpenCL” -- Benedict Gaster,Lee Howes, David R. Kaeli
+
+
+********************************
+Review of Traditional Computer Architecture – Basic five stage RISC Pipeline, Cache Memory, Register File, SIMD instructions::EACH SEPARATE BASIC EXAMPLE WITH CODE
+A review of traditional computer architecture focuses on improving throughput and performance through pipelining, memory hierarchies, and parallelism. 
+1. Basic Five-Stage RISC Pipeline
+The Classic RISC Pipeline splits instruction execution into five stages to process multiple instructions simultaneously, ideally achieving a Cycles Per Instruction (CPI) of 1. 
+Sathyabama
+Sathyabama
+IF (Instruction Fetch): Retrieve instruction from memory using the Program Counter.
+ID (Instruction Decode): Decode opcode and read operands from the Register File.
+EX (Execute): Perform ALU operations or calculate addresses.
+MEM (Memory Access): Read/write data from/to data memory (for LW/SW instructions).
+WB (Write Back): Update the register file with the result. 
+Scribd
+Scribd
+ +3
+assembly
+# Example: RISC-V Assembly Sequence
+addi x1, x0, 5    # x1 = 5
+addi x2, x0, 10   # x2 = 10
+add  x3, x1, x2   # x3 = 15 (Depends on x1, x2 - may need forwarding)
+Use code with caution.
+
+2. Cache Memory
+Cache Memory is a small, high-speed buffer between the CPU and RAM. Efficiency depends on Locality of Reference (Spatial and Temporal). 
+GeeksforGeeks
+GeeksforGeeks
+ +4
+Cache-Friendly Code (Row-Major): Accessing elements sequentially maximizes Spatial Locality. 
+GeeksforGeeks
+GeeksforGeeks
+cpp
+// Cache Friendly (Row-Major)
+for (int i = 0; i < 8; i++) 
+    for (int j = 0; j < 8; j++)
+        sum += a[i][j]; // Sequential memory access
+Use code with caution.
+
+3. Register File
+The Register File is an array of processor registers that can be read or written by supplying a register address. In hardware design (Verilog), it is often implemented as a 2D Array. 
+verilog
+// Basic Register File Module (8 registers, 8-bit wide)
+module RegisterFile(input clk, input reg_write, 
+                    input [2:0] r_addr1, r_addr2, w_addr,
+                    input [7:0] w_data,
+                    output [7:0] r_data1, r_data2);
+    reg [7:0] register [0:7]; // Array of 8 registers
+    
+    always @(posedge clk) begin
+        if (reg_write) register[w_addr] <= w_data;
+    end
+    
+    assign r_data1 = register[r_addr1];
+    assign r_data2 = register[r_addr2];
+endmodule
+Use code with caution.
+
+4. SIMD (Single Instruction, Multiple Data)
+SIMD Instructions allow a single operation to be performed on multiple data points simultaneously, common in Intel AVX or SSE extensions. 
+University of Alaska Fairbanks
+University of Alaska Fairbanks
+ +1
+Scalar: Adds 1 pair of numbers at a time.
+SIMD: Adds 8 pairs of numbers (e.g., 256-bit AVX register) in one cycle. 
+WolfSound
+WolfSound
+ +2
+cpp
+// SIMD (AVX) example using intrinsics
+#include <immintrin.h>
+void add_AVX(int *a, int *b, int *res) {
+    // Load 256-bit chunks (8 integers)
+    __m256i v1 = _mm256_loadu_si256((__m256i*)a);
+    __m256i v2 = _mm256_loadu_si256((__m256i*)b);
+    // Add 8 pairs of 32-bit integers at once
+    __m256i result = _mm256_add_epi32(v1, v2);
+    _mm256_storeu_si256((__m256i*)res, result);
+}
+Use code with caution.
+
+
+
+***************************************
+GPU architectures - Streaming Multi Processors, Cache Hierarchy,The Graphics Pipeline::each serparate basic exmaple code
+GPU architectures are built for massive parallelism, with specific structures for processing (SMs), memory efficiency (Cache), and image rendering (Pipeline). 
+UPSpace Repository
+UPSpace Repository
+ +2
+1. Streaming Multiprocessors (SM)
+The SM is the "brain" of a GPU, containing many smaller cores (ALUs) that execute the same instruction across multiple data threads simultaneously (SIMT). 
+NVIDIA Docs
+NVIDIA Docs
+ +4
+Example (CUDA): A basic vector addition where each thread, managed by an SM, adds one element. 
+NVIDIA Developer
+NVIDIA Developer
+ +4
+cpp
+__global__ void vectorAdd(float *A, float *B, float *C, int N) {
+    // Thread ID determines which element this specific core handles
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < N) {
+        C[i] = A[i] + B[i];
+    }
+}
+Use code with caution.
+
+2. Cache Hierarchy
+GPUs use a multi-layered memory system to reduce bottlenecks: L1/Shared Memory (on-chip, ultra-fast), L2 Cache (shared across SMs), and Global Memory (VRAM). 
+Scale Computing
+Scale Computing
+ +1
+Example (Shared Memory): Manually using the "L1-level" shared memory to speed up data access within a thread block. 
+NPTEL
+NPTEL
+ +3
+cpp
+__global__ void useSharedMem(float *data) {
+    // Declares 1KB of ultra-fast on-chip memory
+    __shared__ float temp[256]; 
+    
+    int tid = threadIdx.x;
+    temp[tid] = data[tid]; // Load from slow Global Memory to fast Shared Memory
+    __syncthreads();       // Ensure all threads in the SM block finished loading
+    
+    // Perform operations on 'temp' much faster than on 'data'
+}
+Use code with caution.
+
+3. The Graphics Pipeline
+This is the sequence of steps used to turn 3D data into 2D pixels, primarily through Vertex and Fragment shaders. 
+GitHub
+GitHub
+ +2
+Vertex Shader (GLSL): Processes individual points (vertices) in 3D space. 
+MDN Web Docs
+MDN Web Docs
+ +1
+glsl
+#version 330 core
+layout (location = 0) in vec3 aPos; // Input vertex position
+void main() {
+    // Output position in clip-space
+    gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
+}
+Use code with caution.
+
+Fragment Shader (GLSL): Determines the final color of each pixel (fragment). 
+MDN Web Docs
+MDN Web Docs
+ +1
+glsl
+#version 330 core
+out vec4 FragColor;
+void main() {
+    // Outputs a solid orange color for every pixel in the shape
+    FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);
+}
+Use code with caution.
+
+Would you like to see a more advanced tiled matrix multiplication example that demonstrates how to maximize shared memory throughput?
+
+**********************************
+CUDA (Compute Unified Device Architecture) is a parallel computing platform and programming model developed by NVIDIA to leverage GPUs for general-purpose processing. 
+GeeksforGeeks
+GeeksforGeeks
+ +1
+Basic Execution Workflow
+A typical CUDA program follows these steps: 
+GeeksforGeeks
+GeeksforGeeks
+ +1
+Allocate memory on the GPU (Device) using cudaMalloc.
+Copy data from the CPU (Host) to the GPU using cudaMemcpy.
+Launch the Kernel (parallel function) using the <<<...>>> execution configuration.
+Copy results back from the GPU to the CPU.
+Free GPU memory using cudaFree. 
+Basic Example: Vector Addition
+This code adds two arrays in parallel on the GPU. 
+cpp
+#include <iostream>
+#include <cuda_runtime.h>
+
+// 1. Define the Kernel (runs on GPU)
+__global__ void addVectors(float *A, float *B, float *C, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x; // Unique thread index
+    if (i < n) {
+        C[i] = A[i] + B[i];
+    }
+}
+
+int main() {
+    int n = 1048576; // 1M elements
+    size_t size = n * sizeof(float);
+
+    // Host (CPU) memory allocation
+    float *h_A = (float*)malloc(size);
+    float *h_B = (float*)malloc(size);
+    float *h_C = (float*)malloc(size);
+
+    for(int i = 0; i < n; i++) { h_A[i] = 1.0f; h_B[i] = 2.0f; }
+
+    // 2. Device (GPU) memory allocation
+    float *d_A, *d_B, *d_C;
+    cudaMalloc(&d_A, size);
+    cudaMalloc(&d_B, size);
+    cudaMalloc(&d_C, size);
+
+    // 3. Copy data from Host to Device
+    cudaMemcpy(d_A, h_A, size, cudaMemcpyHostToDevice);
+    cudaMemcpy(d_B, h_B, size, cudaMemcpyHostToDevice);
+
+    // 4. Launch Kernel: 256 threads per block
+    int threadsPerBlock = 256;
+    int blocksPerGrid = (n + threadsPerBlock - 1) / threadsPerBlock;
+    addVectors<<<blocksPerGrid, threadsPerBlock>>>(d_A, d_B, d_C, n);
+
+    // 5. Copy result back to Host
+    cudaMemcpy(h_C, d_C, size, cudaMemcpyDeviceToHost);
+
+    // Clean up
+    cudaFree(d_A); cudaFree(d_B); cudaFree(d_C);
+    free(h_A); free(h_B); free(h_C);
+
+    return 0;
+}
+Use code with caution.
+
+Key Concepts
+__global__: Indicates a function that is called from the CPU but executed on the GPU.
+Grid and Block: GPUs execute threads in groups called Blocks, which together form a Grid.
+threadIdx.x & blockIdx.x: Built-in variables used to calculate a thread's unique ID for data indexing.
+Unified Memory: Modern CUDA (v6+) allows using cudaMallocManaged to create a single pointer accessible by both CPU and GPU, simplifying code by removing manual cudaMemcpy calls. 
+GeeksforGeeks
+GeeksforGeeks
+ +5
+
+**********************
+Multi-dimensional mapping of dataspace, Synchronization:basic exmaple code
+In the context of parallel computing (specifically CUDA), multi-dimensional mapping refers to assigning threads in a grid/block structure to specific elements in a multi-dimensional array (dataspace). Synchronization ensures that all threads reach a specific point in the code before any proceed, preventing race conditions when data is shared. 
+YouTube
+YouTube
+ +4
+Multi-Dimensional Mapping Logic
+To map a 3D block of threads to a 1D linear memory space, you calculate a unique global index for each thread:
+Index Calculation: index = (z * width * height) + (y * width) + x.
+CUDA Built-ins: Use threadIdx, blockIdx, and blockDim to identify the thread's position in the grid. 
+YouTube
+YouTube
+ +3
+Basic Example Code (CUDA C++)
+This kernel demonstrates mapping a 2D grid to a 2D array and using synchronization to ensure data is ready. 
+cpp
+#include <cuda_runtime.h>
+#include <iostream>
+
+__global__ void mappingExample(float* data, int width, int height) {
+    // 1. Multi-dimensional mapping: Map 2D thread indices to 1D array index
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    int idx = y * width + x;
+
+    if (x < width && y < height) {
+        // Simple operation
+        data[idx] = x + y;
+
+        // 2. Synchronization: Barrier to ensure all threads in the block 
+        // have finished writing before any start reading (intra-block)
+        __syncthreads(); 
+
+        // Example of a dependent operation (e.g., averaging with a neighbor)
+        if (x > 0) {
+            float neighborValue = data[idx - 1]; // Safe due to __syncthreads()
+        }
+    }
+}
+Use code with caution.
+
+Key Synchronization Tools
+__syncthreads(): A barrier for all threads within a single thread block.
+cudaDeviceSynchronize(): A host-side call that waits for all GPU tasks to complete before the CPU continues.
+Atomic Operations: Used for synchronizing access to a single memory location across all threads (e.g., atomicAdd). 
+YouTube
+YouTube
+ +4
+For further details, you can review Lecture 15: Multi-dimensional mapping and synchronization or study the CUDA Thread Mapping Guide. 
+
+
+***********************
+Warp Scheduling, Divergence
+,Memory Access Coalescing
+,Optimization examples : optimizing Reduction Kernels
+,Optimization examples : Kernel Fusion, Thread and Block::each separate basic example code
+To optimize CUDA kernels, you have to work with the grain of the hardware. Modern GPUs are designed for high throughput, but achieving that throughput requires managing how threads are grouped and how they access memory. 
+1. Warp Scheduling and Divergence
+A Warp is the basic unit of execution in a CUDA GPU, consisting of 32 parallel threads. 
+Scheduling: The GPU scheduler picks a warp that is ready to execute (i.e., its data is ready from memory) and issues an instruction to all 32 threads simultaneously.
+Divergence: This occurs when threads within the same warp take different paths in a conditional statement (if/else). Because the hardware is SIMT (Single Instruction, Multiple Threads), it must disable the threads not on the current path, execute one side, then swap and execute the other. This serializes the execution. 
+Optimization Tip: Try to keep branch logic "coarse." If all 32 threads in a warp take the same path, there is no penalty. 
+2. Memory Access Coalescing
+Memory coalescing is the most important factor in global memory performance. When threads in a warp request a contiguous block of memory, the hardware combines these into a single memory transaction. 
+Coalesced: Thread 0 accesses index 0, Thread 1 accesses index 1, etc. (1 transaction).
+Uncoalesced: Threads access random addresses or have large strides (up to 32 transactions). 
+3. Optimizing Reduction Kernels
+A "Reduction" (e.g., summing an array) is a classic optimization study. The goal is to move from a naive implementation to one that maximizes bandwidth. 
+Evolution of Reduction
+Naive: Uses modulo operator (%), causing massive warp divergence.
+Divergence-Free: Uses a "strided" index so that the first threads in a warp do the work, keeping the warp execution uniform.
+Sequential Addressing: Accesses memory in a way that allows for coalescing. 
+4. Code Examples
+A. Thread and Block Level Parallelism (Basic)
+This example shows the standard way to map data to threads.
+cpp
+__global__ void simpleAdd(float *A, float *B, float *C, int N) {
+    // Calculate global thread ID
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+
+    if (i < N) {
+        C[i] = A[i] + B[i]; // Coalesced: Thread i accesses Index i
+    }
+}
+Use code with caution.
+
+B. Kernel Fusion
+Kernel fusion combines two separate operations into one kernel to save on global memory "round trips." 
+Instead of:
+MultiplyArray<<<...>>>(A, B, Temp);
+AddScalar<<<...>>>(Temp, 5, C); 
+Use Fusion:
+cpp
+__global__ void fusedKernel(float *A, float *B, float *C, int N) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < N) {
+        // Perform both operations in registers without writing 'Temp' to Global Memory
+        float val = A[i] * B[i]; 
+        C[i] = val + 5.0f;
+    }
+}
+Use code with caution.
+
+C. Optimized Reduction (Partial)
+This version uses Shared Memory and avoids the modulo operator to minimize divergence. 
+cpp
+__global__ void reduceSum(int *g_idata, int *g_odata, unsigned int n) {
+    extern __shared__ int sdata[];
+
+    unsigned int tid = threadIdx.x;
+    unsigned int i = blockIdx.x * blockDim.x + threadIdx.x;
+
+    // Load input into shared memory
+    sdata[tid] = (i < n) ? g_idata[i] : 0;
+    __syncthreads();
+
+    // Do reduction in shared memory
+    // This loop structure avoids the % operator
+    for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {
+        if (tid < s) {
+            sdata[tid] += sdata[tid + s];
+        }
+        __syncthreads();
+    }
+
+    // Write result for this block to global mem
+    if (tid == 0) g_odata[blockIdx.x] = sdata[0];
+}
+Use code with caution.
+
+Summary Table
+Concept 	Impact	Best Practice
+Warp Divergence	High Latency	Avoid if(threadIdx.x % 2)
+Coalescing	Throughput	Ensure ptr[base + threadIdx.x]
+Kernel Fusion	Memory Bandwidth	Combine small kernels to reduce I/O
+Shared Memory	Latency	Use as a user-managed cache for reductions
+Would you like me to provide a full benchmark-ready implementation of the "Shuffle Instruction" reduction, which is even faster than the shared memory version?
